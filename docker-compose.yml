@@ -1,0 +1,50 @@
+version: "3"
+services:
+  odoo:
+    image: odoo:19.0
+    container_name: ODOO-19.0
+    ports:
+      - "8069:8069"
+      - "8072:8072"
+    depends_on:
+      - db
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./backend/odoo.conf:/etc/odoo/odoo.conf
+      - ./backend/modules:/mnt/modules
+    restart: unless-stopped
+    command: --dev all
+
+  db:
+    image: postgres:15
+    container_name: ODOO-19.0-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - odoo-db:/var/lib/postgresql/data/pgdata
+    restart: unless-stopped
+
+  nextjs:
+    image: node:20
+    container_name: NEXTJS
+    working_dir: /app
+    depends_on:
+      - odoo
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8069
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+
+volumes:
+  odoo-data:
+  odoo-db:
